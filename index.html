@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Репетитор 100+ | Подготовка к ЕГЭ и ОГЭ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f4f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        header {
+            background: #4CAF50;
+            color: white;
+            text-align: center;
+            padding: 60px 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        header h1 {
+            font-size: 36px;
+        }
+        header p {
+            font-size: 18px;
+            margin-top: 10px;
+        }
+        .button {
+            display: inline-block;
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 30px;
+            margin-top: 20px;
+            text-decoration: none;
+            border-radius: 25px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        .button:hover {
+            background-color: #45a049;
+            transform: translateY(-3px);
+        }
+        section {
+            padding: 50px 20px;
+        }
+        h2 {
+            font-size: 28px;
+            text-align: center;
+            margin-bottom: 30px;
+            color: #4CAF50;
+        }
+        .grid-container {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            flex: 1 1 30%;
+            padding: 20px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+        }
+        .card h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 22px;
+        }
+        .card p {
+            color: #666;
+        }
+        .form-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-top: 30px;
+        }
+        .form-container input,
+        .form-container textarea {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+        }
+        .form-container input[type="submit"] {
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .form-container input[type="submit"]:hover {
+            background-color: #45a049;
+        }
+        footer {
+            background-color: #333;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        .footer-links {
+            margin-bottom: 10px;
+        }
+        .footer-links a {
+            color: #fff;
+            text-decoration: none;
+            margin: 0 10px;
+            transition: color 0.3s ease;
+        }
+        .footer-links a:hover {
+            color: #4CAF50;
+        }
+        .cta {
+            text-align: center;
+            margin: 50px 0;
+            background-color: #4CAF50;
+            color: white;
+            padding: 40px;
+            border-radius: 10px;
+        }
+        .cta h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+        .cta p {
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+        .cta .button {
+            font-size: 20px;
+            padding: 15px 35px;
+        }
+        @media (max-width: 768px) {
+            .grid-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .card {
+                width: 90%;
+                margin-bottom: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+    <h1>Репетитор 100+ — Подготовка к ЕГЭ и ОГЭ</h1>
+    <p>Качество и результат, который ты ждешь! Начни подготовку прямо сейчас.</p>
+    <a href="#courses" class="button">Посмотреть курсы</a>
+</header>
+
+<!-- Main Content -->
+<section id="courses">
+    <h2>Наши курсы</h2>
+    <div class="grid-container">
+        <div class="card">
+            <h3>Математика</h3>
+            <p>Подготовка по всем разделам математики с тестами, контрольными и индивидуальными заданиями.</p>
+            <a href="#" class="button">Подробнее</a>
+        </div>
+        <div class="card">
+            <h3>Русский язык</h3>
+            <p>Задания на орфографию, пунктуацию, анализ текстов и подготовка к сочинению.</p>
+            <a href="#" class="button">Подробнее</a>
+        </div>
+        <div class="card">
+            <h3>Физика</h3>
+            <p>Углубленное изучение физики с видеоуроками и практическими заданиями.</p>
+            <a href="#" class="button">Подробнее</a>
+        </div>
+        <div class="card">
+            <h3>Литература</h3>
+            <p>Анализ текстов, подготовка к сочинению и экзаменам по литературе.</p>
+            <a href="#" class="button">Подробнее</a>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="cta">
+    <h2>Запишитесь на курс уже сегодня!</h2>
+    <p>Гибкое расписание, качественная подготовка и лучшие преподаватели.</p>
+    <a href="#contact" class="button">Записаться</a>
+</section>
+
+<!-- Contact Form -->
+<section id="contact">
+    <h2>Связаться с нами</h2>
+    <div class="form-container">
+        <form action="#">
+            <label for="name">Ваше имя:</label>
+            <input type="text" id="name" name="name" required>
+
+            <label for="email">Ваш email:</label>
+            <input type="email" id="email" name="email" required>
+
+            <label for="message">Сообщение:</label>
+            <textarea id="message" name="message" rows="4" required></textarea>
+
+            <input type="submit" value="Отправить">
+        </form>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer>
+    <div class="footer-links">
+        <a href="#">Политика конфиденциальности</a> |
+        <a href="#">Контакты</a>
+    </div>
+    <p>&copy; 2025 Репетитор 100+ | Все права защищены</p>
+</footer>
+
+</body>
+</html>
