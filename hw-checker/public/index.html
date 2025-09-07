@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Проверка ДЗ (без Functions)</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        margin: 24px;
+      }
+      .card {
+        border: 1px solid #ddd;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        cursor: pointer;
+      }
+      .ok {
+        color: #0a7d27;
+      }
+      .bad {
+        color: #b00020;
+      }
+      input[type="text"],
+      input[type="number"] {
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        width: 100%;
+      }
+      label {
+        display: block;
+        margin: 6px 0;
+      }
+    </style>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  </head>
+  <body>
+    <h1>Проверка домашнего задания</h1>
+
+    <div class="card">
+      <label>
+        ID задания:
+        <input id="assignmentId" placeholder="например: algebra-01" />
+      </label>
+      <button class="btn" id="load">Загрузить вопросы</button>
+    </div>
+
+    <form id="form" class="card" style="display: none">
+      <div id="questions"></div>
+      <button type="submit" class="btn">Проверить</button>
+    </form>
+
+    <div id="result"></div>
+
+    <script>
+      // ВСТАВЬ СВОЙ КОНФИГ
+      const firebaseConfig = {
+        /* ...скопируй из Firebase Console... */
+      };
+      firebase.initializeApp(firebaseConfig);
+      const db = firebase.firestore();
+
+      const $ = (id) => document.getElementById(id);
+      const qWrap = $("questions");
+      const form = $("form");
+      const result = $("result");
+
+      // Нормализация и сравнение (тот же алгоритм, что был на сервере)
+      const norm = (s) =>
+        (s ?? "").toString().trim().toLowerCase().replace(/\s+/g, " ");
+      function compare(type, user, correct, tolerance) {
+        if (type === "number") {
+          const u = Number((user ?? "").toString().replace(",", "."));
+          const c = Number(correct);
+          if (Number.isNaN(u) || Number.isNaN(c)) return false;
+          if (tolerance == null) return u === c;
+          return Math.abs(u - c) <= tolerance;
+        }
+        if (type === "mc") {
+          if (Array.isArray(correct)) {
+            const uSet = new Set(
+              (user ?? "")
+                .split(/[;,]/)
+                .map((x) => norm(x))
+                .filter(Boolean)
+            );
+            const cSet = new Set(correct.map((x) => norm(x)).filter(Boolean));
+            if (uSet.size !== cSet.size) return false;
+            for (const v of uSet) if (!cSet.has(v)) return false;
+            return true;
+          }
+          return norm(user) === norm(String(correct));
+        }
+        return norm(user) === norm(String(correct));
+      }
+
+      // Данные вопросов будем хранить тут, чтобы видеть correct при проверке
+      let loadedQuestions = []; // [{id, prompt, type, correct, tolerance, options}]
+
+      $("load").onclick = async () => {
+        const aid = $("assignmentId").value.trim();
+        if (!aid) return alert("Укажи ID задания");
+
+        const metaDoc = await db.collection("assignments").doc(aid).get();
+        if (!metaDoc.exists || !metaDoc.data().visible) {
+          result.innerHTML =
+            "<p class='bad'>Задание не найдено или скрыто.</p>";
+          form.style.display = "none";
+          return;
+        }
+
+        const qs = await db
+          .collection("assignments")
+          .doc(aid)
+          .collection("questions")
+          .get();
+        if (qs.empty) {
+          result.innerHTML = "<p class='bad'>Вопросов нет.</p>";
+          form.style.display = "none";
+          return;
+        }
+
+        qWrap.innerHTML = "";
+        loadedQuestions = [];
+        qs.forEach((doc) => {
+          const q = { id: doc.id, ...doc.data() };
+          loadedQuestions.push(q);
+
+          const div = document.createElement("div");
+          div.className = "card";
+          let inputHtml = `<input name="${doc.id}" placeholder="Ваш ответ" />`;
+          if (q.type === "number")
+            inputHtml = `<input name="${doc.id}" type="number" step="any" placeholder="Число" />`;
+          if (q.type === "mc" && Array.isArray(q.options)) {
+            inputHtml = q.options
+              .map(
+                (opt) => `
+            <label>
+              <input type="checkbox" name="${doc.id}" value="${opt}" />
+              ${opt}
+            </label>`
+              )
+              .join("");
+          }
+          div.innerHTML = `<div><strong>${q.prompt}</strong></div>${inputHtml}`;
+          qWrap.appendChild(div);
+        });
+
+        form.dataset.assignmentId = aid;
+        form.style.display = "block";
+        result.innerHTML = "";
+      };
+
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        const answers = [];
+
+        // одиночные поля
+        for (const el of qWrap.querySelectorAll("input[name]")) {
+          if (el.type === "checkbox") continue;
+          answers.push({
+            questionId: el.getAttribute("name"),
+            answer: el.value,
+          });
+        }
+        // множественный выбор
+        const byQid = {};
+        qWrap.querySelectorAll("input[type=checkbox][name]").forEach((box) => {
+          const qid = box.name;
+          byQid[qid] = byQid[qid] || [];
+          if (box.checked) byQid[qid].push(box.value);
+        });
+        for (const [qid, arr] of Object.entries(byQid)) {
+          answers.push({ questionId: qid, answer: arr.join(";") });
+        }
+
+        // локальная проверка
+        const map = Object.fromEntries(loadedQuestions.map((q) => [q.id, q]));
+        const results = answers.map(({ questionId, answer }) => {
+          const q = map[questionId];
+          if (!q) return { questionId, correct: false };
+          const ok = compare(
+            q.type || "text",
+            answer ?? "",
+            q.correct,
+            q.tolerance
+          );
+          return { questionId, correct: ok };
+        });
+        const score = results.filter((r) => r.correct).length;
+        const rows = results
+          .map(
+            (r) =>
+              `<li>Вопрос <code>${r.questionId}</code>: ` +
+              (r.correct
+                ? `<span class="ok">верно</span>`
+                : `<span class="bad">неверно</span>`) +
+              `</li>`
+          )
+          .join("");
+
+        result.innerHTML = `<div class="card"><p><strong>Итог:</strong> ${score} / ${results.length}</p><ul>${rows}</ul></div>`;
+      };
+    </script>
+  </body>
+</html>

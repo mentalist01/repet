@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Админка — Проверка ДЗ</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        margin: 24px;
+      }
+      .card {
+        border: 1px solid #ddd;
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .btn {
+        padding: 10px 14px;
+        border-radius: 10px;
+        border: 1px solid #ccc;
+        cursor: pointer;
+      }
+      input,
+      textarea,
+      select {
+        padding: 8px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        width: 100%;
+      }
+      label {
+        display: block;
+        margin: 6px 0;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  </head>
+  <body>
+    <h1>Админка</h1>
+    <div id="auth" class="card">
+      <div class="row">
+        <label>Email <input id="email" type="email" /></label>
+        <label>Пароль <input id="password" type="password" /></label>
+      </div>
+      <button class="btn" id="login">Войти</button>
+      <button class="btn" id="logout">Выйти</button>
+      <div id="who"></div>
+    </div>
+
+    <div class="card">
+      <h3>Задание</h3>
+      <label>ID задания <input id="aid" placeholder="algebra-01" /></label>
+      <label
+        >Заголовок <input id="title" placeholder="Алгебра: уравнения"
+      /></label>
+      <label><input type="checkbox" id="visible" /> Видно ученикам</label>
+      <button class="btn" id="saveMeta">Сохранить мета</button>
+    </div>
+
+    <div class="card">
+      <h3>Вопрос</h3>
+      <label>ID вопроса <input id="qid" placeholder="q1" /></label>
+      <label
+        >Формулировка <textarea id="prompt" placeholder="2+2=?"></textarea>
+      </label>
+      <label
+        >Тип
+        <select id="type">
+          <option value="text">text</option>
+          <option value="number">number</option>
+          <option value="mc">mc (multiple choice)</option>
+        </select>
+      </label>
+      <label
+        >Правильный ответ(ы)
+        <input id="correct" placeholder="для mc: A;C, для number: 4" />
+      </label>
+      <label
+        >Допуск (для number, опционально)
+        <input id="tolerance" type="number" step="any"
+      /></label>
+      <label
+        >Варианты (для mc, через ;) <input id="options" placeholder="A;B;C;D"
+      /></label>
+      <button class="btn" id="saveQuestion">Сохранить вопрос</button>
+    </div>
+
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyA7Ih_fhXCLprzXe--U6QKyihMTIlpfn70",
+        authDomain: "repet-27eec.firebaseapp.com",
+        projectId: "repet-27eec",
+        storageBucket: "repet-27eec.firebasestorage.app",
+        messagingSenderId: "527381740391",
+        appId: "1:527381740391:web:7f063afd23d4fb8ebd4dc2",
+        measurementId: "G-L647EMQH1M",
+      };
+
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const db = firebase.firestore();
+
+      const $ = (id) => document.getElementById(id);
+      const who = $("who");
+
+      auth.onAuthStateChanged((u) => {
+        who.textContent = u ? `Вошли как ${u.email}` : "Не авторизованы";
+      });
+
+      $("login").onclick = async () => {
+        const email = $("email").value.trim();
+        const pw = $("password").value;
+        try {
+          await auth.signInWithEmailAndPassword(email, pw);
+        } catch (e) {
+          alert(e.message);
+        }
+      };
+      $("logout").onclick = () => auth.signOut();
+
+      $("saveMeta").onclick = async () => {
+        const aid = $("aid").value.trim();
+        if (!auth.currentUser) return alert("Войдите");
+        if (!aid) return alert("ID задания?");
+        await db
+          .collection("assignments")
+          .doc(aid)
+          .set(
+            {
+              title: $("title").value.trim(),
+              visible: $("visible").checked,
+            },
+            { merge: true }
+          );
+        alert("Сохранено");
+      };
+
+      $("saveQuestion").onclick = async () => {
+        const aid = $("aid").value.trim();
+        const qid = $("qid").value.trim();
+        if (!auth.currentUser) return alert("Войдите");
+        if (!aid || !qid) return alert("ID задания и вопроса?");
+
+        const type = $("type").value;
+        const correctRaw = $("correct").value.trim();
+        const correct =
+          type === "mc"
+            ? correctRaw
+                .split(";")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : correctRaw;
+        const tol = $("tolerance").value;
+        const options = $("options").value.trim();
+
+        await db
+          .collection("assignments")
+          .doc(aid)
+          .collection("questions")
+          .doc(qid)
+          .set(
+            {
+              prompt: $("prompt").value,
+              type,
+              correct,
+              tolerance: tol === "" ? null : Number(tol),
+              options: options
+                ? options
+                    .split(";")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                : null,
+            },
+            { merge: true }
+          );
+        alert("Вопрос сохранён");
+      };
+    </script>
+  </body>
+</html>
